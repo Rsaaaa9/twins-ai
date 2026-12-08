@@ -18,3 +18,8 @@
 !/config.py
 !/09_web_demo.py
 !/knowledge.txt
+!/personas.py
+!/tools.py
+!/test_personas.py
+!/README.md
+!/.env.example
