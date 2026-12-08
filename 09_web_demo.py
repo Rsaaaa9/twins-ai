@@ -254,6 +254,8 @@ def build_demo(kb: KnowledgeBase):
                             persona_buttons[name] = gr.Button(
                                 f"{PERSONAS[name]['emoji']} {name}",
                                 size="sm",
+                                min_width=0,
+                                scale=1,
                                 variant="primary" if name == "善良" else "secondary",
                             )
 
@@ -332,10 +334,11 @@ CSS = """
   color: #93c5fd; border: 1px solid rgba(147,197,253,.35);
   padding: 4px 8px; border-radius: 999px; margin-bottom: 10px;
 }
-#twins-header h1 { margin: 0; font-size: 27px; letter-spacing: -.03em; }
-#twins-header p { margin: 7px 0 0; max-width: 820px; font-size: 13px; line-height: 1.55; color: rgba(255,255,255,.72); }
+#twins-header h1 { margin: 0; font-size: 27px; letter-spacing: -.03em; color: #ffffff !important; }
+#twins-header p { margin: 7px 0 0; max-width: 820px; font-size: 13px; line-height: 1.55; color: rgba(255,255,255,.78) !important; }
 #persona-panel { padding: 4px 0; }
 #persona-panel button { border-radius: 12px !important; }
+.queue-status, .progress-text { display: none !important; }
 #persona-card {
   margin: 8px 0 10px; padding: 12px 14px; border-radius: 14px;
   background: #f8fafc; border: 1px solid #e2e8f0;
