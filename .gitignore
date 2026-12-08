@@ -23,3 +23,11 @@
 !/test_personas.py
 !/README.md
 !/.env.example
+
+!/web/
+!/web/index.html
+!/web/style.css
+!/web/app.js
+!/web/preview.png
+!/web/compare.png
+!/启动网页.bat
