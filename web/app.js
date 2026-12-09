@@ -155,9 +155,9 @@
   };
 
   const AI_BASE = "https://api.pleadly.top";
-  const AI_KEY = "twins_ai_pw";
-  let aiPassword = "";
-  try { aiPassword = sessionStorage.getItem(AI_KEY) || ""; } catch (e) {}
+  const AI_KEY = "twins_ai_token";
+  let aiToken = "";
+  try { aiToken = sessionStorage.getItem(AI_KEY) || ""; } catch (e) {}
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -494,12 +494,12 @@ ${SHARED_RULES}
   function updateAiUI() {
     const btn = $("#aiBtn");
     const label = $("#aiBtnText");
-    if (btn) btn.classList.toggle("unlocked", !!aiPassword);
-    if (label) label.textContent = aiPassword ? "AI 已解锁" : "AI 模式";
+    if (btn) btn.classList.toggle("unlocked", !!aiToken);
+    if (label) label.textContent = aiToken ? "AI 已解锁" : "AI 模式";
   }
 
   function clearAi() {
-    aiPassword = "";
+    aiToken = "";
     try { sessionStorage.removeItem(AI_KEY); } catch (e) {}
     updateAiUI();
   }
@@ -531,14 +531,16 @@ ${SHARED_RULES}
     try {
       const resp = await fetch(AI_BASE + "/demo/auth", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: password }),
+        body: JSON.stringify({ password: password, kind: "twins" }),
       });
       if (!resp.ok) {
         if (err) err.textContent = resp.status === 401 ? "密码不对，请重试" : "AI 服务暂时不可用（" + resp.status + "）";
         return;
       }
-      aiPassword = password;
-      try { sessionStorage.setItem(AI_KEY, password); } catch (e) {}
+      const auth = await resp.json().catch(() => ({}));
+      if (!auth.token) { if (err) err.textContent = "AI 服务返回异常"; return; }
+      aiToken = auth.token;
+      try { sessionStorage.setItem(AI_KEY, aiToken); } catch (e) {}
       updateAiUI();
       closeTwinsGate();
       toast("AI 模式已解锁");
@@ -549,20 +551,20 @@ ${SHARED_RULES}
     }
   }
 
+  function cleanLlm(text) {
+    return String(text || "")
+      .replace(/\*\*/g, "")
+      .replace(/^#{1,6}\s+/gm, "")
+      .replace(/`{1,3}/g, "")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+  }
+
   async function llmReply(question) {
-    const p = PERSONAS[state.persona];
-    const messages = [
-      { role: "system", content: [
-        "你是 Twins 的「" + p.name + "」人格。",
-        p.style,
-        SHARED_RULES,
-        "用中文回答。"
-      ].join(String.fromCharCode(10)) },
-      { role: "user", content: question },
-    ];
+    const messages = [{ role: "user", content: question }];
     const resp = await fetch(AI_BASE + "/twins/chat", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: aiPassword, messages: messages }),
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + aiToken },
+      body: JSON.stringify({ persona: state.persona, messages: messages }),
     });
     if (resp.status === 401) { clearAi(); throw new Error("unauthorized"); }
     if (!resp.ok) throw new Error("AI " + resp.status);
@@ -591,13 +593,13 @@ ${SHARED_RULES}
       if (notify) toast("AI 暂不可用，已回退到离线演示");
     }
 
-    if (aiPassword) {
+    if (aiToken) {
       llmReply(q).then((content) => {
         if (gen !== state.gen) return;
         typing.remove();
         const p = PERSONAS[state.persona];
         addMessage({
-          role: "bot", text: content, personaId: state.persona,
+          role: "bot", text: cleanLlm(content), personaId: state.persona,
           trace: [
             { kind: "persona", title: "人格 · " + p.name, detail: p.tagline + " · AI 模式" },
             { kind: "answer", title: "大模型回答", detail: "按人格 Prompt 生成" },
@@ -729,7 +731,7 @@ ${SHARED_RULES}
     $("#compareClose").onclick = closeCompare;
     updateAiUI();
     $("#aiBtn").onclick = () => {
-      if (aiPassword) { clearAi(); toast("已切回离线演示"); }
+      if (aiToken) { clearAi(); toast("已切回离线演示"); }
       else openTwinsGate("");
     };
     $("#twinsGateCancel").onclick = closeTwinsGate;
