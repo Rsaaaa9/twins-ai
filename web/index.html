@@ -43,6 +43,7 @@
           <span id="chatTag">温柔、耐心，先接住情绪 · 温度 0.7</span>
         </div>
         <div class="chat-actions">
+          <button class="btn-ghost ai-btn" id="aiBtn" type="button"><span class="ai-dot"></span><span id="aiBtnText">AI 模式</span></button>
           <button class="btn-ghost" id="compareBtn" type="button">六人格对比</button>
           <button class="icon-btn" id="clearBtn" type="button" aria-label="清空对话">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
@@ -62,7 +63,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
           </button>
         </form>
-        <div class="chat-note">离线展示：本地知识 + 工具 + 人格模板 · 真实大模型版运行 <code>09_web_demo.py</code></div>
+        <div class="chat-note">默认离线展示；输入访问密码后可使用大模型。规则与本地知识始终可用。</div>
       </div>
     </section>
 
@@ -111,6 +112,20 @@
   <p class="compare-question" id="compareQuestion"></p>
   <div class="compare-grid" id="compareGrid"></div>
 </section>
+
+<div class="twins-gate" id="twinsGate" hidden>
+  <div class="twins-gate-card" role="dialog" aria-modal="true" aria-labelledby="twinsGateTitle">
+    <h3 id="twinsGateTitle">AI 模式</h3>
+    <p>输入访问密码后，当前人格会用大模型回答；没有密码时仍然使用离线演示。</p>
+    <input id="twinsPassword" type="password" placeholder="请输入访问密码" autocomplete="current-password" aria-label="访问密码">
+    <div class="twins-gate-error" id="twinsGateError"></div>
+    <div class="twins-gate-actions">
+      <button type="button" id="twinsGateCancel">取消</button>
+      <button type="button" class="primary" id="twinsGateUnlock">解锁</button>
+    </div>
+    <div class="twins-gate-note">密码只在本次浏览器会话保存，每次请求由服务端校验；不写入页面源码。</div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

@@ -154,6 +154,11 @@
     theme: localStorage.getItem("twins_theme") || "auto",
   };
 
+  const AI_BASE = "https://api.pleadly.top";
+  const AI_KEY = "twins_ai_pw";
+  let aiPassword = "";
+  try { aiPassword = sessionStorage.getItem(AI_KEY) || ""; } catch (e) {}
+
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -486,6 +491,86 @@ ${SHARED_RULES}
     return row;
   }
 
+  function updateAiUI() {
+    const btn = $("#aiBtn");
+    const label = $("#aiBtnText");
+    if (btn) btn.classList.toggle("unlocked", !!aiPassword);
+    if (label) label.textContent = aiPassword ? "AI 已解锁" : "AI 模式";
+  }
+
+  function clearAi() {
+    aiPassword = "";
+    try { sessionStorage.removeItem(AI_KEY); } catch (e) {}
+    updateAiUI();
+  }
+
+  function openTwinsGate(message) {
+    const gate = $("#twinsGate");
+    if (!gate) return;
+    gate.hidden = false;
+    const err = $("#twinsGateError");
+    if (err) err.textContent = message || "";
+    const input = $("#twinsPassword");
+    if (input) { input.value = ""; setTimeout(() => input.focus(), 50); }
+  }
+
+  function closeTwinsGate() {
+    const gate = $("#twinsGate");
+    if (gate) gate.hidden = true;
+    const err = $("#twinsGateError");
+    if (err) err.textContent = "";
+  }
+
+  async function unlockTwinsAi() {
+    const input = $("#twinsPassword");
+    const password = input ? input.value : "";
+    const err = $("#twinsGateError");
+    if (!password) { if (err) err.textContent = "请输入访问密码"; return; }
+    const btn = $("#twinsGateUnlock");
+    if (btn) { btn.disabled = true; btn.textContent = "验证中…"; }
+    try {
+      const resp = await fetch(AI_BASE + "/demo/auth", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: password }),
+      });
+      if (!resp.ok) {
+        if (err) err.textContent = resp.status === 401 ? "密码不对，请重试" : "AI 服务暂时不可用（" + resp.status + "）";
+        return;
+      }
+      aiPassword = password;
+      try { sessionStorage.setItem(AI_KEY, password); } catch (e) {}
+      updateAiUI();
+      closeTwinsGate();
+      toast("AI 模式已解锁");
+    } catch (e) {
+      if (err) err.textContent = "连接 AI 服务失败，请稍后再试";
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "解锁"; }
+    }
+  }
+
+  async function llmReply(question) {
+    const p = PERSONAS[state.persona];
+    const messages = [
+      { role: "system", content: [
+        "你是 Twins 的「" + p.name + "」人格。",
+        p.style,
+        SHARED_RULES,
+        "用中文回答。"
+      ].join(String.fromCharCode(10)) },
+      { role: "user", content: question },
+    ];
+    const resp = await fetch(AI_BASE + "/twins/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: aiPassword, messages: messages }),
+    });
+    if (resp.status === 401) { clearAi(); throw new Error("unauthorized"); }
+    if (!resp.ok) throw new Error("AI " + resp.status);
+    const data = await resp.json();
+    if (!data.content) throw new Error("empty");
+    return data.content;
+  }
+
   function send(text) {
     const q = String(text || "").trim();
     if (!q) return;
@@ -493,7 +578,8 @@ ${SHARED_RULES}
     state.lastQuestion = q;
     const gen = ++state.gen;
     const typing = showTyping();
-    setTimeout(() => {
+
+    function localFallback(notify) {
       if (gen !== state.gen) return;
       const res = generate(q, state.persona, true);
       typing.remove();
@@ -502,7 +588,25 @@ ${SHARED_RULES}
         state.lastTopicLabel = TOPIC_LABELS[res.rag.id] || res.rag.label;
       }
       addMessage({ role: "bot", text: res.text, personaId: state.persona, trace: res.trace });
-    }, 420);
+      if (notify) toast("AI 暂不可用，已回退到离线演示");
+    }
+
+    if (aiPassword) {
+      llmReply(q).then((content) => {
+        if (gen !== state.gen) return;
+        typing.remove();
+        const p = PERSONAS[state.persona];
+        addMessage({
+          role: "bot", text: content, personaId: state.persona,
+          trace: [
+            { kind: "persona", title: "人格 · " + p.name, detail: p.tagline + " · AI 模式" },
+            { kind: "answer", title: "大模型回答", detail: "按人格 Prompt 生成" },
+          ],
+        });
+      }).catch(() => localFallback(true));
+    } else {
+      setTimeout(() => localFallback(false), 420);
+    }
   }
 
   function welcome() {
@@ -623,6 +727,19 @@ ${SHARED_RULES}
     $("#compareBtn").onclick = openCompare;
     $("#compareBtn2").onclick = openCompare;
     $("#compareClose").onclick = closeCompare;
+    updateAiUI();
+    $("#aiBtn").onclick = () => {
+      if (aiPassword) { clearAi(); toast("已切回离线演示"); }
+      else openTwinsGate("");
+    };
+    $("#twinsGateCancel").onclick = closeTwinsGate;
+    $("#twinsGateUnlock").onclick = unlockTwinsAi;
+    $("#twinsPassword").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); unlockTwinsAi(); }
+    });
+    $("#twinsGate").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closeTwinsGate();
+    });
     $("#sheetScrim").onclick = closeCompare;
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#compareSheet").hidden) closeCompare(); });
     $("#themeBtn").onclick = () => {
