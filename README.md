@@ -3,6 +3,8 @@
 > 同一套知识库与工具，六种说话方式。
 > 善良 / 邪恶 / 俏皮 / 知性 / 专业 / 中肯 —— 一个可以现场演示「人设 Prompt 如何影响回答」的小产品。
 
+在线展示：**https://rsaaaa9.github.io/twins-ai/**
+
 Twins 有两个入口：一个**零依赖、无需 Key 的静态展示页**，一个 **Gradio + DeepSeek + RAG + 工具调用** 的真实模型版。它不是换六个头像，而是把「人格」拆成可配置的 Prompt 层：共享事实与安全规则，只改变语气、结构、长度和判断倾向。
 
 ---
@@ -13,15 +15,17 @@ Twins 有两个入口：一个**零依赖、无需 Key 的静态展示页**，�
 |---|---|
 | ![展示页](web/preview.png) | ![对比](web/compare.png) |
 
-- **只看展示**：双击 `启动网页.bat`，或直接打开 [`web/index.html`](web/index.html)。离线运行，内置知识库、时间/计算器工具、六人格回答和「同一个问题六种回答」对比。
+- **只看展示**：双击 `启动网页.bat`。它会启动本地静态服务并打开 `http://127.0.0.1:8770/web/index.html`；也可以直接打开 [`web/index.html`](web/index.html)。离线运行，内置知识库、时间/计算器工具、六人格回答和「同一个问题六种回答」对比。
 - **真实大模型**：运行 `09_web_demo.py`，接 DeepSeek + 向量 RAG + 真实工具调用。
 
 静态展示页支持深链：
 
 ```text
-web/index.html?persona=evil&say=RAG%20是什么？
-web/index.html?compare=1
+http://127.0.0.1:8770/web/index.html?persona=evil&say=RAG%20是什么？
+http://127.0.0.1:8770/web/index.html?compare=1
 ```
+
+直接打开 `web/index.html` 时，把上面的地址换成相对路径即可。
 
 ---
 
@@ -66,6 +70,7 @@ web/index.html?compare=1
 
 ```text
 双击 启动网页.bat
+浏览器打开 http://127.0.0.1:8770/web/index.html
 或：直接打开 web/index.html
 ```
 
